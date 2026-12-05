@@ -13,17 +13,117 @@
     <!-- 不让搜索引擎收录：只给知道网址的人看 -->
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="referrer" content="no-referrer" />
+    <!-- 版本号：要和 src/story/config.ts 的 GAME_VERSION 一样（加载画面在脚本下载完之前就要用它；不一样时 src/boot.ts 会在控制台提醒，并在脚本到了以后改成正确的） -->
+    <meta name="game-version" content="v0.18" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" type="image/png" href="./icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>我们的故事</title>
-    <style>#boot{text-align:center;color:#fdf6e3;letter-spacing:.1em;z-index:10;pointer-events:none;font:15px/1.6 PingFang SC,Hiragino Sans GB,Microsoft YaHei,system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;position:fixed;top:45%;left:0;right:0}#boot small{opacity:.6;font-size:12px;display:block}</style>
-    <script type="module" crossorigin src="./assets/index-RnxIe-yG.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Q95bGnLW.css">
+    <script>
+      // 脚本 / 样式没下载下来，或者启动时出错：加载画面不会自己消失，给一句话和"点一下重新加载"。
+      // 放在 <head> 前面：打包后游戏脚本的 <script> 排在 <head> 末尾，下载失败的事件可能比 <body> 里的脚本先到。
+      // 加载画面被拿掉（src/boot.ts 的 bootDone）以后这些都不再起作用。
+      (function () {
+        var failed = false;
+        function fail(onlyIfWaiting) {
+          if (failed) return;
+          var boot = document.getElementById('boot');
+          if (!boot) {
+            // 页面还没解析到加载画面：等解析完再说；解析完了还没有 = 游戏已经进去了
+            if (document.readyState === 'loading')
+              document.addEventListener('DOMContentLoaded', function () {
+                fail(onlyIfWaiting);
+              });
+            return;
+          }
+          // 进度条已经在走（图片在加载了）就不算：那只是慢
+          if (onlyIfWaiting === true && !/\bwait\b/.test(boot.className)) return;
+          failed = window.__bootFailed = true;
+          clearTimeout(window.__bootSlow);
+          var el = document.getElementById('boot-slow');
+          if (el) el.textContent = '没加载出来。点一下屏幕重新加载。';
+          boot.style.pointerEvents = 'auto';
+          boot.onclick = function () {
+            location.reload();
+          };
+        }
+        window.addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            // 页面里的 <script> / <link rel=stylesheet> 下载失败（这种事件不冒泡，只能在捕获阶段接到）
+            if (t && t !== window && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) return fail(false);
+            // 脚本运行出错：不一定影响加载，等 8 秒，加载画面还停在"还没开始加载图片"才提示
+            if (t === window) setTimeout(fail, 8000, true);
+          },
+          true
+        );
+        window.addEventListener('unhandledrejection', function () {
+          setTimeout(fail, 8000, true);
+        });
+      })();
+    </script>
+    <style>#boot{--u:calc(min(100vw, 60vh) / 180);--paper:#fdf6e3;--fill:#f6d77a;z-index:10;color:var(--paper);pointer-events:none;background:#0b0d1a;font-family:PingFang SC,Hiragino Sans GB,Microsoft YaHei,system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#boot .box{width:calc(var(--u) * 150);margin-left:calc(var(--u) * -75);text-align:center;flex-direction:column;align-items:center;line-height:1.5;display:flex;position:absolute;top:40%;left:50%}#boot .name{font-size:calc(var(--u) * 14);letter-spacing:calc(var(--u) * 2);text-indent:calc(var(--u) * 2);margin-bottom:calc(var(--u) * 16);text-shadow:0 calc(var(--u) * 1.5) 0 #00000080}#boot .track{width:calc(var(--u) * 120);height:calc(var(--u) * 12);position:relative}#boot .walkers{width:calc(var(--u) * 14);height:calc(var(--u) * 12);transition:left .4s linear;position:absolute;bottom:0;left:0}#boot .walkers svg{shape-rendering:crispedges;width:100%;height:100%;display:block}#boot .fa,#boot .fb{animation:.7s step-end infinite boot-step}#boot .fb{animation-delay:-.35s}@keyframes boot-step{0%{opacity:1}50%{opacity:0}}#boot .bar{box-sizing:border-box;width:calc(var(--u) * 120);height:calc(var(--u) * 8);border:calc(var(--u) * 1) solid var(--paper);padding:calc(var(--u) * 1);box-shadow:0 calc(var(--u) * 1) 0 #00000080;position:relative;overflow:hidden}#boot .fill{background:var(--fill);width:0;height:100%}#boot .band{top:calc(var(--u) * 1);bottom:calc(var(--u) * 1);left:calc(var(--u) * 1);width:calc(var(--u) * 28);background:var(--fill);opacity:.7;animation:1.8s steps(45,end) infinite alternate boot-band;display:none;position:absolute}@keyframes boot-band{0%{transform:translate(0)}to{transform:translateX(calc(var(--u) * 88))}}#boot.wait .band{display:block}#boot.wait .fill{display:none}#boot .msg{margin-top:calc(var(--u) * 6);font-size:calc(var(--u) * 8);letter-spacing:calc(var(--u) * .5);white-space:nowrap}#boot .msg b{min-width:calc(var(--u) * 22);text-align:right;opacity:.7;font-weight:400;display:inline-block}#boot .msg b:empty{display:none}#boot .note,#boot .slow{margin-top:calc(var(--u) * 3);font-size:calc(var(--u) * 7);opacity:.6;max-width:calc(var(--u) * 150)}#boot .note:empty,#boot .slow:empty{display:none}#boot canvas{image-rendering:pixelated;position:absolute;top:0;left:0}#boot.out{background:0 0}#boot.out .box{opacity:0;transition:opacity .12s linear}#boot.fade{opacity:0;transition:opacity .25s linear}@media (prefers-reduced-motion:reduce){#boot .walkers{display:none}#boot .band{width:auto;right:calc(var(--u) * 1);opacity:.3;animation:none}}</style>
+    <script type="module" crossorigin src="./assets/index-DlNceoot.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BV2USe8t.css">
   </head>
   <body style="background: #0b0d1a">
-    <div id="boot">加载中<small id="boot-pct"></small></div>
-    <noscript><p style="color: #fdf6e3; text-align: center; margin-top: 55vh">需要打开浏览器的 JavaScript 才能玩。</p></noscript>
+    <div id="boot" class="wait">
+      <div class="box">
+        <div class="name">我们的故事</div>
+        <div class="track">
+          <div class="walkers" id="boot-walkers">
+            <!-- 两个小人（他在后、她在前，都朝右走），两帧交替 -->
+            <svg viewBox="0 0 14 12" aria-hidden="true">
+              <g fill="#2b2330"><rect x="1" y="0" width="4" height="2" /></g>
+              <g fill="#f2c9a0"><rect x="1" y="2" width="4" height="3" /></g>
+              <g fill="#2a2233"><rect x="4" y="3" width="1" height="1" /><rect x="2" y="3" width="1" height="1" /></g>
+              <g fill="#3f6fd8"><rect x="1" y="5" width="4" height="4" /></g>
+              <g fill="#2f55ad"><rect x="0" y="5" width="1" height="3" /><rect x="5" y="5" width="1" height="3" /></g>
+              <g fill="#3a2a22"><rect x="9" y="1" width="4" height="2" /><rect x="8" y="2" width="1" height="3" /></g>
+              <g fill="#e8607a"><rect x="8" y="1" width="1" height="1" /></g>
+              <g fill="#f6d3b0"><rect x="9" y="3" width="4" height="3" /></g>
+              <g fill="#2a2233"><rect x="12" y="4" width="1" height="1" /><rect x="10" y="4" width="1" height="1" /></g>
+              <g fill="#e8a23a"><rect x="9" y="6" width="4" height="3" /></g>
+              <g class="fa">
+                <g fill="#39405a"><rect x="1" y="9" width="1" height="2" /><rect x="4" y="9" width="1" height="2" /></g>
+                <g fill="#e8e8ee"><rect x="1" y="11" width="1" height="1" /><rect x="4" y="11" width="1" height="1" /></g>
+                <g fill="#5a4a66"><rect x="10" y="9" width="1" height="2" /><rect x="11" y="9" width="1" height="2" /></g>
+                <g fill="#f4f0e6"><rect x="10" y="11" width="1" height="1" /><rect x="11" y="11" width="1" height="1" /></g>
+              </g>
+              <g class="fb">
+                <g fill="#39405a"><rect x="2" y="9" width="2" height="2" /></g>
+                <g fill="#e8e8ee"><rect x="2" y="11" width="2" height="1" /></g>
+                <g fill="#5a4a66"><rect x="9" y="9" width="1" height="2" /><rect x="12" y="9" width="1" height="2" /></g>
+                <g fill="#f4f0e6"><rect x="9" y="11" width="1" height="1" /><rect x="12" y="11" width="1" height="1" /></g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="bar"><div class="fill" id="boot-fill"></div><div class="band"></div></div>
+        <div class="msg"><span id="boot-text">加载中</span> <b id="boot-pct"></b></div>
+        <div class="note" id="boot-note"></div>
+        <div class="slow" id="boot-slow"></div>
+      </div>
+    </div>
+    <script>
+      // 脚本还没下载完时就要做的两件事：上次进过游戏、版本又变了，就写"正在更新到 …"；12 秒还没好就提示网慢。
+      // 记录上次版本的键和 src/boot.ts 里的 LAST_VERSION_KEY 一样。
+      (function () {
+        var KEY = 'our-story-last-version-v1';
+        window.__bootT0 = Date.now();
+        try {
+          var cur = document.querySelector('meta[name="game-version"]').content;
+          var last = localStorage.getItem(KEY);
+          if (last && cur && last !== cur) document.getElementById('boot-text').textContent = '正在更新到 ' + cur;
+        } catch (e) {}
+        window.__bootSlow = setTimeout(function () {
+          var el = document.getElementById('boot-slow');
+          if (el && !window.__bootFailed) el.textContent = '网络有点慢，还在加载……';
+        }, 12000);
+      })();
+    </script>
+    <noscript><p style="position: relative; z-index: 11; color: #fdf6e3; text-align: center; margin-top: 70vh">需要打开浏览器的 JavaScript 才能玩。</p></noscript>
     <div id="frame">
       <div id="stage"></div>
       <div id="ui"></div>
